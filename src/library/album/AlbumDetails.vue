@@ -140,8 +140,12 @@
       onCoverArtUpdated(info: CoverArtInfo) {
         // rebuild the hero image url with the new token, otherwise the browser keeps
         // serving the old cover for as long as its cache allows
+        // after a reset to disk there may be no override id left, and the album keeps
+        // the cover it already had rather than falling back to the placeholder
+        const coverArt = info.coverArt ?? this.album!.coverArt
+        this.album!.coverArt = coverArt
         this.album!.coverArtToken = info.token
-        this.album!.image = this.$api.coverArtUrl(info.coverArt, 300, info.token)
+        this.album!.image = this.$api.coverArtUrl(coverArt, 300, info.token)
       },
       playNow() {
         return this.playerStore.playNow(this.album!.tracks!)

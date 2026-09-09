@@ -1,6 +1,17 @@
 import { defineStore } from 'pinia'
 import { orderBy } from 'lodash-es'
-import { Collection } from '@/shared/api'
+import { Collection, SubsonicError, UnsupportedOperationError } from '@/shared/api'
+
+/**
+ * Navidrome answers 501, gonic's fallback route answers code 70, and other servers use
+ * the generic codes for an endpoint they've never heard of.
+ */
+function isUnsupported(err: unknown): boolean {
+  if (err instanceof UnsupportedOperationError) {
+    return true
+  }
+  return err instanceof SubsonicError && [0, 30, 70].includes(Number(err.code))
+}
 
 export const useCollectionStore = defineStore('collection', {
   state: () => ({
@@ -14,9 +25,14 @@ export const useCollectionStore = defineStore('collection', {
         const result = await this.api.getCollections()
         this.collections = orderBy(result, 'name')
       } catch (err) {
-        // an older gonic, or another subsonic server entirely
-        this.supported = false
-        this.collections = []
+        // an older gonic, or another subsonic server entirely. a network or server error
+        // must not latch this off, or the feature stays hidden for the whole session
+        if (isUnsupported(err)) {
+          this.supported = false
+          this.collections = []
+          return
+        }
+        throw err
       }
     },
     async create(name: string, albumIds: string[] = []) {

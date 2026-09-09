@@ -128,8 +128,9 @@
     },
     computed: {
       embeddedTracks(): Track[] {
-        // a track only carries its own cover id when it has embedded art
-        return (this.album.tracks || []).filter(track => track.image)
+        // servers set a cover id on every track, usually the album's own art. a track
+        // that points at itself is the one with genuinely embedded art
+        return (this.album.tracks || []).filter(track => track.coverArt === track.id)
       },
     },
     watch: {
@@ -141,8 +142,13 @@
           }
           this.error = null
           this.query = [this.album.artists?.[0]?.name, this.album.name].filter(Boolean).join(' ')
+          this.info = null
           this.$api.getCoverArtInfo(this.album.id).then(info => {
             this.info = info
+          }, (err: Error) => {
+            // otherwise the footer would claim the album has no override when the
+            // request simply failed, and hide the reset button
+            this.error = err.message
           })
         },
       },

@@ -26,7 +26,7 @@
         :image="item.image"
         :to="{name: 'collection', params: { id: item.id } }"
         :title="item.name"
-        @dragover.native="onDragover" @drop.native="onDrop(item.id, $event)">
+        @dragover="onDragover" @drop="onDrop(item.id, $event)">
         <template #text>
           <strong>{{ item.albumCount }}</strong> albums
         </template>

@@ -15,6 +15,8 @@ export interface Track {
   duration: number
   favourite: boolean
   image?: string
+  /** the raw cover art id, which equals `id` when the track has embedded art */
+  coverArt?: string
   url?: string
   track?: number
   album?: string
@@ -649,6 +651,7 @@ export class API {
         ? item.artists
         : [{ id: item.artistId, name: item.artist }],
       url: this.getStreamUrl(item.id),
+      coverArt: item.coverArt,
       image: this.getCoverArtUrl(item),
       replayGain,
     }
@@ -819,8 +822,10 @@ export class API {
       name: patch.name,
       comment: patch.comment,
       public: patch.isPublic,
-      // a full ordered replace: this is how add, remove and reorder are all expressed
-      albumId: patch.albumIds,
+      // a full ordered replace: this is how add, remove and reorder are all expressed.
+      // an empty list has to travel as a single empty value, because zero repeated params
+      // would drop `albumId` entirely and read on the server as "leave the albums alone"
+      albumId: patch.albumIds?.length === 0 ? [''] : patch.albumIds,
     })
   }
 
