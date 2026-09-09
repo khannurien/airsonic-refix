@@ -96,6 +96,10 @@ $input-bg: $theme-elevation-2;
 $input-disabled-bg: $theme-elevation-1;
 $input-border-color: $theme-elevation-2;
 $input-color: $theme-text;
+// the file input button defaults to bootstrap's light-theme greys, which lands $input-color
+// on a near-white background. sit it one step below the field instead
+$form-file-button-bg: $theme-elevation-1;
+$form-file-button-hover-bg: mix(#fff, $theme-elevation-1, 12%);
 $custom-range-track-height: 0.1rem;
 $custom-range-thumb-bg: $theme-text;
 $custom-range-track-bg: $theme-text-muted;
