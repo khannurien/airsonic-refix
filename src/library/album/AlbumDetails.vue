@@ -64,6 +64,9 @@
           <DropdownItem icon="plus" @click="addToQueue">
             Add to queue
           </DropdownItem>
+          <DropdownItem v-if="collectionStore.supported" icon="stack" @click="showAddToCollectionModal = true">
+            Add to collection
+          </DropdownItem>
           <template v-if="mainStore.isAdmin">
             <hr class="dropdown-divider">
             <DropdownItem icon="image" @click="showCoverArtModal = true">
@@ -81,6 +84,7 @@
     <CoverArtModal
       v-if="mainStore.isAdmin"
       :visible.sync="showCoverArtModal" :album="album" @updated="onCoverArtUpdated" />
+    <AddToCollectionModal :visible.sync="showAddToCollectionModal" :album-ids="[id]" />
   </div>
 </template>
 <script lang="ts">
@@ -94,6 +98,8 @@
   import { usePlayerStore } from '@/player/store'
   import { useMainStore } from '@/shared/store'
   import CoverArtModal from '@/library/album/CoverArtModal.vue'
+  import AddToCollectionModal from '@/library/collection/AddToCollectionModal.vue'
+  import { useCollectionStore } from '@/library/collection/store'
 
   export default defineComponent({
     components: {
@@ -102,6 +108,7 @@
       IconLastFm,
       TrackList,
       CoverArtModal,
+      AddToCollectionModal,
     },
     props: {
       id: { type: String, required: true }
@@ -111,12 +118,14 @@
         favouriteStore: useFavouriteStore(),
         playerStore: usePlayerStore(),
         mainStore: useMainStore(),
+        collectionStore: useCollectionStore(),
       }
     },
     data() {
       return {
         album: null as null | Album,
         showCoverArtModal: false,
+        showAddToCollectionModal: false,
       }
     },
     computed: {
