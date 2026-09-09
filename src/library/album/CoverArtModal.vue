@@ -241,6 +241,9 @@
     white-space: nowrap;
   }
   .preview {
+    /* block, or the button after it flows onto the same line */
+    display: block;
+    max-width: 100%;
     max-height: 240px;
     border-radius: 0.25rem;
   }
