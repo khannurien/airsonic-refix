@@ -64,6 +64,12 @@
           <DropdownItem icon="plus" @click="addToQueue">
             Add to queue
           </DropdownItem>
+          <template v-if="mainStore.isAdmin">
+            <hr class="dropdown-divider">
+            <DropdownItem icon="image" @click="showCoverArtModal = true">
+              Change cover art
+            </DropdownItem>
+          </template>
         </OverflowMenu>
       </div>
     </Hero>
@@ -72,17 +78,22 @@
         <TrackList :tracks="album.tracks" no-album />
       </div>
     </div>
+    <CoverArtModal
+      v-if="mainStore.isAdmin"
+      :visible.sync="showCoverArtModal" :album="album" @updated="onCoverArtUpdated" />
   </div>
 </template>
 <script lang="ts">
   import { defineComponent } from 'vue'
   import TrackList from '@/library/track/TrackList.vue'
-  import { Album } from '@/shared/api'
+  import { Album, CoverArtInfo } from '@/shared/api'
   import { useFavouriteStore } from '@/library/favourite/store'
   import IconLastFm from '@/shared/components/IconLastFm.vue'
   import IconMusicBrainz from '@/shared/components/IconMusicBrainz.vue'
   import OverflowFade from '@/shared/components/OverflowFade.vue'
   import { usePlayerStore } from '@/player/store'
+  import { useMainStore } from '@/shared/store'
+  import CoverArtModal from '@/library/album/CoverArtModal.vue'
 
   export default defineComponent({
     components: {
@@ -90,6 +101,7 @@
       IconMusicBrainz,
       IconLastFm,
       TrackList,
+      CoverArtModal,
     },
     props: {
       id: { type: String, required: true }
@@ -98,11 +110,13 @@
       return {
         favouriteStore: useFavouriteStore(),
         playerStore: usePlayerStore(),
+        mainStore: useMainStore(),
       }
     },
     data() {
       return {
         album: null as null | Album,
+        showCoverArtModal: false,
       }
     },
     computed: {
@@ -114,6 +128,12 @@
       this.album = await this.$api.getAlbumDetails(this.id)
     },
     methods: {
+      onCoverArtUpdated(info: CoverArtInfo) {
+        // rebuild the hero image url with the new token, otherwise the browser keeps
+        // serving the old cover for as long as its cache allows
+        this.album!.coverArtToken = info.token
+        this.album!.image = this.$api.coverArtUrl(info.coverArt, 300, info.token)
+      },
       playNow() {
         return this.playerStore.playNow(this.album!.tracks!)
       },

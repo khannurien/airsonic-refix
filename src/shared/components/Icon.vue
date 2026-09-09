@@ -17,6 +17,8 @@
 </template>
 <script lang="ts">
   import { defineComponent } from 'vue'
+  import iconArrowDown from '@iconify-icons/bi/arrow-down'
+  import iconArrowUp from '@iconify-icons/bi/arrow-up'
   import iconArrowUpDown from '@iconify-icons/bi/arrow-up-down'
   import iconCheck from '@iconify-icons/bi/check'
   import iconChevronRight from '@iconify-icons/bi/chevron-compact-right'
@@ -26,6 +28,7 @@
   import iconFiles from '@iconify-icons/bi/files'
   import iconFolder from '@iconify-icons/bi/folder'
   import iconHeart from '@iconify-icons/bi/heart'
+  import iconImage from '@iconify-icons/bi/image'
   import iconHeartFill from '@iconify-icons/bi/heart-fill'
   import iconLibrary from '@iconify-icons/bi/collection'
   import iconLink from '@iconify-icons/bi/box-arrow-up-right'
@@ -51,6 +54,8 @@
   import iconX from '@iconify-icons/bi/x'
 
   const icons = {
+    'arrow-down': iconArrowDown.body,
+    'arrow-up': iconArrowUp.body,
     'arrow-up-down': iconArrowUpDown.body,
     check: iconCheck.body,
     'chevron-right': iconChevronRight.body,
@@ -61,6 +66,7 @@
     folder: iconFolder.body,
     heart: iconHeart.body,
     'heart-fill': iconHeartFill.body,
+    image: iconImage.body,
     library: iconLibrary.body,
     link: iconLink.body,
     list: iconList.body,

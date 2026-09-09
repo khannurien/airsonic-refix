@@ -49,6 +49,8 @@ export interface Album {
   musicBrainzUrl?: string
   tracks?: Track[]
   releaseType?: string
+  coverArt?: string
+  coverArtToken?: string
 }
 
 export interface Artist {
@@ -110,6 +112,46 @@ export interface Playlist {
   tracks?: Track[]
 }
 
+/** An ordered list of whole albums. A gonic extension, gated on the `collections` OpenSubsonic extension. */
+export interface Collection {
+  id: string
+  name: string
+  comment: string
+  owner: string
+  isPublic: boolean
+  albumCount: number
+  trackCount: number
+  duration: number
+  createdAt: string
+  updatedAt: string
+  image?: string
+  albums?: Album[]
+  tracks?: Track[]
+}
+
+export interface CoverArtInfo {
+  id: string
+  coverArt?: string
+  token: string
+  overridden: boolean
+  source?: string
+  sourceUrl?: string
+  width?: number
+  height?: number
+  updatedBy?: string
+  updatedAt?: string
+}
+
+export interface CoverArtSearchResult {
+  source: string
+  url: string
+  thumbnailUrl?: string
+  title?: string
+  artist?: string
+  width?: number
+  height?: number
+}
+
 export interface PlayQueue {
   tracks: Track[]
   currentTrack: number
@@ -127,9 +169,46 @@ export class SubsonicError extends Error {
   }
 }
 
+/** gonic gives collections a `co-` prefixed id, in the playlist list too. */
+export function isCollectionId(id: string): boolean {
+  return typeof id === 'string' && id.startsWith('co-')
+}
+
 export class API {
   private readonly fetch: (path: string, params?: any) => Promise<any>
   private readonly clientName = window.origin || 'web'
+
+  /**
+   * POST a multipart body.
+   *
+   * This can't go through `fetch` above: that always sets a urlencoded content type and
+   * would clobber the multipart boundary. Every scalar, auth included, travels in the
+   * query string, because gonic snapshots the form params before parsing the multipart
+   * body -- so multipart *fields* are invisible to it. That also means the `formPost`
+   * extension can't be used for this one call.
+   */
+  private async fetchMultipart(path: string, params: any, body: FormData): Promise<any> {
+    const query = { ...params, v: '1.15.0', f: 'json', c: this.clientName }
+    const response = await window.fetch(
+      `${this.auth.server}/${path}?${toQueryString(query)}&${this.auth.urlParams}`,
+      { method: 'POST', headers: { Accept: 'application/json' }, body },
+    )
+    if (!response.ok) {
+      const message = `Request failed with status ${response.status}`
+      if (response.status === 501) {
+        throw new UnsupportedOperationError(message)
+      }
+      throw new Error(message)
+    }
+    const subsonicResponse = (await response.json())['subsonic-response']
+    if (subsonicResponse.status !== 'ok') {
+      throw new SubsonicError(
+        subsonicResponse.error?.message || subsonicResponse.status,
+        subsonicResponse.error?.code,
+      )
+    }
+    return subsonicResponse
+  }
 
   constructor(private auth: AuthService) {
     this.fetch = (path: string, params: any) => {
@@ -264,7 +343,11 @@ export class API {
 
   async getPlaylists() {
     const response = await this.fetch('rest/getPlaylists')
-    return (response.playlists?.playlist || []).map(this.normalizePlaylist, this)
+    return (response.playlists?.playlist || [])
+      // gonic mirrors collections here so vanilla clients can play them. we render them
+      // in their own section instead, so drop them to avoid showing them twice
+      .filter((item: any) => !isCollectionId(item.id))
+      .map(this.normalizePlaylist, this)
   }
 
   async getPlaylist(id: string): Promise<Playlist> {
@@ -599,6 +682,8 @@ export class API {
         : undefined,
       tracks: (item.song || []).map(this.normalizeTrack, this),
       releaseType: this.normalizeReleaseType(item),
+      coverArt: item.coverArt,
+      coverArtToken: item.coverArtToken,
     }
   }
 
@@ -651,6 +736,22 @@ export class API {
     }
   }
 
+  private normalizeCollection(response: any): Collection {
+    return {
+      id: response.id,
+      name: response.name || '(Unnamed)',
+      comment: response.comment || '',
+      owner: response.owner || '',
+      isPublic: !!response.public,
+      albumCount: response.albumCount || 0,
+      trackCount: response.songCount || 0,
+      duration: response.duration || 0,
+      createdAt: response.created || '',
+      updatedAt: response.changed || '',
+      image: this.getCoverArtUrl(response),
+    }
+  }
+
   private normalizePodcast(podcast: any): any {
     const image = podcast.originalImageUrl
     const episodes = podcast.episode || []
@@ -683,6 +784,91 @@ export class API {
     }
   }
 
+  /** Whether the logged in user has the admin role, which cover art management requires. */
+  async isAdmin(): Promise<boolean> {
+    const response = await this.fetch('rest/getUser', { username: this.auth.username })
+    return !!response.user?.adminRole
+  }
+
+  // -- collections (gonic extension) --------------------------------------------------
+
+  async getCollections(): Promise<Collection[]> {
+    const response = await this.fetch('rest/getCollections')
+    return (response.collections?.collection || []).map(this.normalizeCollection, this)
+  }
+
+  async getCollection(id: string): Promise<Collection> {
+    const response = await this.fetch('rest/getCollection', { id })
+    return {
+      ...this.normalizeCollection(response.collection),
+      albums: (response.collection.album || []).map(this.normalizeAlbum, this),
+      tracks: (response.collection.entry || []).map(this.normalizeTrack, this),
+    }
+  }
+
+  async createCollection(name: string, albumIds: string[] = []): Promise<Collection> {
+    const response = await this.fetch('rest/createCollection', { name, albumId: albumIds })
+    return this.normalizeCollection(response.collection)
+  }
+
+  async updateCollection(id: string, patch: {
+    name?: string, comment?: string, isPublic?: boolean, albumIds?: string[]
+  }) {
+    await this.fetch('rest/updateCollection', {
+      id,
+      name: patch.name,
+      comment: patch.comment,
+      public: patch.isPublic,
+      // a full ordered replace: this is how add, remove and reorder are all expressed
+      albumId: patch.albumIds,
+    })
+  }
+
+  async deleteCollection(id: string) {
+    await this.fetch('rest/deleteCollection', { id })
+  }
+
+  // -- cover art management (gonic extension, admin only) -------------------------------
+
+  async getCoverArtInfo(albumId: string): Promise<CoverArtInfo> {
+    const response = await this.fetch('rest/getCoverArtInfo', { id: albumId })
+    return response.coverArt
+  }
+
+  async searchCoverArt(params: {
+    albumId?: string, query?: string, sources?: string[], limit?: number
+  }): Promise<CoverArtSearchResult[]> {
+    const response = await this.fetch('rest/searchCoverArt', {
+      id: params.albumId,
+      query: params.query,
+      sources: params.sources?.join(','),
+      limit: params.limit,
+    })
+    return response.coverArtSearch?.result || []
+  }
+
+  async setCoverArtFromUrl(albumId: string, url: string): Promise<CoverArtInfo> {
+    const response = await this.fetch('rest/setCoverArt', { id: albumId, url })
+    return response.coverArt
+  }
+
+  async setCoverArtFromTrack(albumId: string, trackId: string): Promise<CoverArtInfo> {
+    const response = await this.fetch('rest/setCoverArt', { id: albumId, trackId })
+    return response.coverArt
+  }
+
+  async uploadCoverArt(albumId: string, file: File): Promise<CoverArtInfo> {
+    const body = new FormData()
+    body.append('file', file)
+    const response = await this.fetchMultipart('rest/uploadCoverArt', { id: albumId }, body)
+    return response.coverArt
+  }
+
+  async deleteCoverArt(albumId: string): Promise<CoverArtInfo> {
+    const response = await this.fetch('rest/deleteCoverArt', { id: albumId })
+    return response.coverArt
+  }
+
   getDownloadUrl(id: any) {
     const { server, urlParams } = this.auth
     return `${server}/rest/download` +
@@ -693,16 +879,28 @@ export class API {
   }
 
   private getCoverArtUrl(item: any) {
-    if (!item.coverArt) {
+    return this.coverArtUrl(item.coverArt, 300, item.coverArtToken)
+  }
+
+  /**
+   * Build a cover art URL by id.
+   *
+   * `token` changes whenever the bytes behind the id change. gonic serves cover art with a
+   * long max-age, so without it a cover an admin just replaced would keep rendering from
+   * the browser cache. The server ignores the param.
+   */
+  coverArtUrl(coverArt?: string, size = 300, token?: string) {
+    if (!coverArt) {
       return undefined
     }
     const { server, urlParams } = this.auth
     return `${server}/rest/getCoverArt` +
-      `?id=${item.coverArt}` +
+      `?id=${coverArt}` +
       '&v=1.15.0' +
       `&${urlParams}` +
       `&c=${this.clientName}` +
-      '&size=300'
+      `&size=${size}` +
+      (token ? `&_v=${encodeURIComponent(token)}` : '')
   }
 
   private getStreamUrl(id: any) {

@@ -13,6 +13,8 @@ import RadioStations from '@/library/radio/RadioStations.vue'
 import PodcastDetails from '@/library/podcast/PodcastDetails.vue'
 import PodcastLibrary from '@/library/podcast/PodcastLibrary.vue'
 import Playlist from '@/library/playlist/Playlist.vue'
+import CollectionLibrary from '@/library/collection/CollectionLibrary.vue'
+import Collection from '@/library/collection/Collection.vue'
 import PlaylistLibrary from '@/library/playlist/PlaylistLibrary.vue'
 import SearchResult from '@/library/search/SearchResult.vue'
 import { AuthService } from '@/auth/service'
@@ -135,6 +137,18 @@ export function setupRouter(auth: AuthService) {
         name: 'playlist',
         path: '/playlist/:id',
         component: Playlist,
+        props: true,
+      },
+      {
+        name: 'collections',
+        path: '/collections/:sort?',
+        component: CollectionLibrary,
+        props: true,
+      },
+      {
+        name: 'collection',
+        path: '/collection/:id',
+        component: Collection,
         props: true,
       },
       {

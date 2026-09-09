@@ -13,6 +13,7 @@ import { createApi } from '@/shared'
 import { createPinia, PiniaVuePlugin } from 'pinia'
 import { useFavouriteStore } from '@/library/favourite/store'
 import { usePlaylistStore } from '@/library/playlist/store'
+import { useCollectionStore } from '@/library/collection/store'
 
 declare module 'vue/types/vue' {
   interface Vue {
@@ -50,6 +51,8 @@ watch(
       return Promise.all([
         useFavouriteStore().load(),
         usePlaylistStore().load(),
+        useCollectionStore().load(),
+        mainStore.loadUser(),
         playerStore.loadQueue(),
       ])
     }

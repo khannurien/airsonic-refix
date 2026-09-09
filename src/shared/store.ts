@@ -8,6 +8,7 @@ export const useMainStore = defineStore('main', {
     server: null as null | string,
     error: null as null | Error,
     menuVisible: false,
+    isAdmin: false,
     artistAlbumSortOrder: useLocalStorage<'desc' | 'asc'>('settings.artistAlbumSortOrder', 'desc')
   }),
   actions: {
@@ -21,6 +22,15 @@ export const useMainStore = defineStore('main', {
       this.isLoggedIn = true
       this.username = username
       this.server = server
+    },
+    async loadUser() {
+      // gates admin-only UI. failing closed is right: the server enforces this anyway,
+      // and a hidden button beats one that always errors
+      try {
+        this.isAdmin = await this.api.isAdmin()
+      } catch {
+        this.isAdmin = false
+      }
     },
     showMenu() {
       this.menuVisible = true

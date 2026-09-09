@@ -35,6 +35,10 @@
       <Icon icon="list" /> Playlists
     </router-link>
 
+    <router-link v-if="collectionStore.supported" class="nav-link" :to="{name: 'collections'}">
+      <Icon icon="stack" /> Collections
+    </router-link>
+
     <router-link class="nav-link" :to="{name: 'favourites'}">
       <Icon icon="heart" /> Favourites
     </router-link>
@@ -59,6 +63,7 @@
   import Logo from './Logo.vue'
   import PlaylistNav from '@/library/playlist/PlaylistNav.vue'
   import { useMainStore } from '@/shared/store'
+  import { useCollectionStore } from '@/library/collection/store'
 
   export default defineComponent({
     components: {
@@ -68,6 +73,7 @@
     setup() {
       return {
         store: useMainStore(),
+        collectionStore: useCollectionStore(),
       }
     },
   })
