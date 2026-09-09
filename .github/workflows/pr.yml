@@ -2,6 +2,10 @@ name: PR
 on:
   - pull_request
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   IMAGE: ${{ github.repository }}
   VERSION: ${{ github.sha }}
@@ -10,28 +14,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - uses: pnpm/action-setup@v6
-      with:
-        version: 10
+      - name: Build date
+        id: date
+        run: echo "date=$(date --iso-8601)" >> $GITHUB_OUTPUT
 
-    - uses: actions/setup-node@v6
-      with:
-        node-version: 'lts/*'
-        cache: 'pnpm'
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-    - name: Install dependencies
-      run: pnpm install
-
-    - name: Build
-      run: |
-        export VITE_BUILD=$VERSION
-        export VITE_BUILD_DATE=$(date --iso-8601)
-        pnpm build
-
-    - name: Build docker image
-      run: |
-        docker build -t $IMAGE:$VERSION -f docker/Dockerfile . \
-          --build-arg VITE_BUILD=$VERSION \
-          --build-arg VITE_BUILD_DATE=$(date --iso-8601)
+      - name: Build docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          file: docker/Dockerfile
+          build-args: |
+            VITE_BUILD=${{ env.VERSION }}
+            VITE_BUILD_DATE=${{ steps.date.outputs.date }}
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
