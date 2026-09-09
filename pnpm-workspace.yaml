@@ -1,4 +1,11 @@
+allowBuilds:
+  '@parcel/watcher': false
+  bootstrap-vue: false
+  core-js: false
+  esbuild: true
+  vue-demi: true
 onlyBuiltDependencies:
+- esbuild
 - vue-demi
 publicHoistPattern:
   - "*eslint-plugin-*"
