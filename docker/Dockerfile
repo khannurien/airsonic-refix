@@ -8,6 +8,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
+
+ARG VITE_BUILD
+ARG VITE_BUILD_DATE
 RUN pnpm build && rm -f dist/report.html
 
 FROM nginx:alpine

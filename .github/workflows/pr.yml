@@ -31,4 +31,7 @@ jobs:
         pnpm build
 
     - name: Build docker image
-      run: docker build -t $IMAGE:$VERSION -f docker/Dockerfile .
+      run: |
+        docker build -t $IMAGE:$VERSION -f docker/Dockerfile . \
+          --build-arg VITE_BUILD=$VERSION \
+          --build-arg VITE_BUILD_DATE=$(date --iso-8601)
