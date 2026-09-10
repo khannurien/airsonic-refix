@@ -1,0 +1,32 @@
+{
+	"name": "airsonic-refix",
+	"build": {
+		"dockerfile": "Dockerfile"
+	},
+
+	// Host networking, so vite on :5173 talks to gonic on :4747 as plain
+	// localhost and the host browser reaches both.
+	"runArgs": ["--network=host"],
+
+	// The sibling fork, mounted read-write, so a Claude Code session started
+	// in here can read and edit the backend as well. Delete this block if you
+	// only have airsonic-refix checked out.
+	"mounts": [
+		{
+			"source": "${localWorkspaceFolder}/../gonic",
+			"target": "/workspaces/gonic",
+			"type": "bind"
+		}
+	],
+
+	"postCreateCommand": ".devcontainer/post-create.sh",
+
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"Vue.volar",
+				"dbaeumer.vscode-eslint"
+			]
+		}
+	}
+}
