@@ -9,6 +9,9 @@ export const useMainStore = defineStore('main', {
     error: null as null | Error,
     menuVisible: false,
     isAdmin: false,
+    // bumped whenever server data changes under the views kept alive by App.vue, so they
+    // are rebuilt rather than shown again as they were. see invalidateViews
+    viewsEpoch: 0,
     artistAlbumSortOrder: useLocalStorage<'desc' | 'asc'>('settings.artistAlbumSortOrder', 'desc')
   }),
   actions: {
@@ -17,6 +20,15 @@ export const useMainStore = defineStore('main', {
     },
     clearError() {
       this.error = null
+    },
+    /**
+     * Call after changing something on the server. The views App.vue keeps alive for back
+     * navigation fetched their data once, so otherwise going back to one shows it as it
+     * was until the page is reloaded. The view on screen is left alone: it is the one
+     * that made the change, and it updates itself.
+     */
+    invalidateViews() {
+      this.viewsEpoch++
     },
     setLoginSuccess(username: string, server: string) {
       this.isLoggedIn = true

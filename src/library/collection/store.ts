@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { orderBy } from 'lodash-es'
 import { Collection, SubsonicError, UnsupportedOperationError } from '@/shared/api'
+import { useMainStore } from '@/shared/store'
 
 /**
  * Navidrome answers 501, gonic's fallback route answers code 70, and other servers use
@@ -38,6 +39,7 @@ export const useCollectionStore = defineStore('collection', {
     async create(name: string, albumIds: string[] = []) {
       const created = await this.api.createCollection(name, albumIds)
       this.collections = orderBy([...(this.collections || []), created], 'name')
+      useMainStore().invalidateViews()
       return created
     },
     async update(id: string, patch: { name?: string, comment?: string, isPublic?: boolean, albumIds?: string[] }) {
@@ -51,6 +53,12 @@ export const useCollectionStore = defineStore('collection', {
         collection.updatedAt = new Date().toISOString()
         this.collections = orderBy(this.collections!, 'name')
       }
+      useMainStore().invalidateViews()
+      if (patch.albumIds !== undefined) {
+        // the mosaic keeps its id when the albums change, only its token moves, so the
+        // tiles need the server's new one
+        await this.load()
+      }
     },
     async addAlbums(id: string, albumIds: string[]) {
       // the api takes a full ordered replace, so append to what's already there
@@ -60,9 +68,16 @@ export const useCollectionStore = defineStore('collection', {
       await this.update(id, { albumIds: merged })
       return merged.length - current.length
     },
+    /** An album's cover changed, so the mosaic of every collection holding it did too. */
+    async coverArtChanged() {
+      if (this.supported && this.collections !== null) {
+        await this.load()
+      }
+    },
     async delete(id: string) {
       await this.api.deleteCollection(id)
       this.collections = (this.collections || []).filter(c => c.id !== id)
+      useMainStore().invalidateViews()
     },
   },
 })

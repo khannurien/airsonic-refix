@@ -138,14 +138,30 @@
     },
     methods: {
       onCoverArtUpdated(info: CoverArtInfo) {
-        // rebuild the hero image url with the new token, otherwise the browser keeps
-        // serving the old cover for as long as its cache allows
+        // rebuild the image urls with the new token, otherwise the browser keeps serving
+        // the old cover for as long as its cache allows
         // after a reset to disk there may be no override id left, and the album keeps
         // the cover it already had rather than falling back to the placeholder
-        const coverArt = info.coverArt ?? this.album!.coverArt
-        this.album!.coverArt = coverArt
-        this.album!.coverArtToken = info.token
-        this.album!.image = this.$api.coverArtUrl(coverArt, 300, info.token)
+        const album = this.album!
+        const coverArt = info.coverArt ?? album.coverArt
+        const image = this.$api.coverArtUrl(coverArt, 300, info.token)
+        album.coverArt = coverArt
+        album.coverArtToken = info.token
+        album.image = image
+        if (coverArt) {
+          for (const track of album.tracks || []) {
+            // a track with its own embedded art keeps it, as the server does
+            if (track.coverArt !== track.id) {
+              track.coverArt = coverArt
+              track.image = image
+            }
+          }
+          this.playerStore.albumCoverChanged(album.id, coverArt, image)
+        }
+        // everything else showing this cover was fetched with the old url: the views
+        // kept alive for back navigation, and the collection mosaics it's part of
+        this.mainStore.invalidateViews()
+        this.collectionStore.coverArtChanged()
       },
       playNow() {
         return this.playerStore.playNow(this.album!.tracks!)

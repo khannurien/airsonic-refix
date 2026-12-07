@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import { defineStore } from 'pinia'
+import { useMainStore } from '@/shared/store'
 
 type MediaType = 'track' | 'album' | 'artist'
 
@@ -17,15 +18,17 @@ export const useFavouriteStore = defineStore('favourite', {
         this.tracks = createIdMap(result.tracks)
       })
     },
-    toggle(type: MediaType, id: string) {
+    async toggle(type: MediaType, id: string) {
       const field = getTypeKey(type)
       if (this[field][id]) {
         Vue.delete(this[field], id)
-        return this.api.removeFavourite(id, type)
+        await this.api.removeFavourite(id, type)
       } else {
         Vue.set(this[field], id, true)
-        return this.api.addFavourite(id, type)
+        await this.api.addFavourite(id, type)
       }
+      // the favourites page lists what it fetched, not this map
+      useMainStore().invalidateViews()
     },
   },
 })

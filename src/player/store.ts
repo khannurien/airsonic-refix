@@ -208,6 +208,23 @@ export const usePlayerStore = defineStore('player', {
         mediaSession.playbackState = 'paused'
       }
     },
+    /**
+     * Point the queued tracks of an album at its new cover. They were fetched with the old
+     * url, which the browser would otherwise keep serving from its cache.
+     */
+    albumCoverChanged(albumId: string, coverArt: string, image: string | undefined) {
+      for (const track of this.queue || []) {
+        // a track with its own embedded art keeps it, as the server does
+        if (track.albumId === albumId && track.coverArt !== track.id) {
+          track.coverArt = coverArt
+          track.image = image
+        }
+      }
+      const current = this.track
+      if (mediaSession?.metadata && current?.albumId === albumId) {
+        mediaSession.metadata.artwork = current.image ? [{ src: current.image, sizes: '300x300' }] : []
+      }
+    },
     setQueue(queue: Track[]) {
       this.queue = queue
       this.queueIndex = -1
