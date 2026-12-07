@@ -21,3 +21,12 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+
+# pnpm store lands here when the workspace is a bind mount
+.pnpm-store/
+
+# written by .devcontainer/post-create.sh
+/public/env.js
+
+# written by the Dev Containers tooling
+/.devcontainer/devcontainer-lock.json

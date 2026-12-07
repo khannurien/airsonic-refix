@@ -13,9 +13,9 @@ pnpm install --config.confirmModulesPurge=false
 # one every time. Both containers use --network=host, so gonic is on
 # localhost:4747. Edit or delete public/env.js to point somewhere else.
 if [ ! -f public/env.js ]; then
-	# Single quotes on purpose: vite-plugin-checker lints the whole tree on
-	# build, and public/env.js is not covered by .gitignore, so the
-	# double-quoted form in docker/env.js.template fails the `quotes` rule.
+	# Single quotes to match the project style. public/env.js is in
+	# .gitignore, which vite-plugin-checker's eslint run also uses as its
+	# ignore file, so it is neither committed nor linted.
 	cat > public/env.js <<'EOF'
 window.env = {
   SERVER_URL: 'http://localhost:4747'
