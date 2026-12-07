@@ -17,11 +17,11 @@ FROM nginx:alpine
 
 EXPOSE 80
 
-RUN apk add gettext
+# no RUN in this stage: it's built for every platform, and a RUN would have to be emulated
+# on the foreign ones. the nginx image already ships envsubst, all the entrypoint needs
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/env.js.template /env.js.template
-COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+COPY --chmod=755 docker/docker-entrypoint.sh /docker-entrypoint.sh
 COPY --from=build /app/dist/ /var/www/html/
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
