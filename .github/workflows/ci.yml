@@ -1,10 +1,7 @@
 name: CI
 on:
-  - push
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  push:
+  workflow_dispatch:
 
 env:
   VERSION: ${{ github.sha }}
